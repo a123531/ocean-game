@@ -1,0 +1,354 @@
+﻿
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海洋大作戰－拯救海洋</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, "Microsoft JhengHei", sans-serif;
+  background: linear-gradient(#a5e8f5, #dff8ff);
+  text-align: center;
+  color: #075985;
+}
+
+header {
+  background: #0284c7;
+  color: white;
+  padding: 20px;
+}
+
+h1 {
+  margin: 5px;
+}
+
+.container {
+  max-width: 750px;
+  margin: 25px auto;
+  padding: 20px;
+}
+
+.info {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: white;
+  border-radius: 15px;
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.info div {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.game {
+  background: linear-gradient(#38bdf8, #075985);
+  border: 6px solid white;
+  border-radius: 20px;
+  padding: 20px;
+  min-height: 300px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.item {
+  min-height: 75px;
+  font-size: 35px;
+  background: #e0f2fe;
+  border: 3px solid #bae6fd;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.item:hover:not(:disabled) {
+  transform: scale(1.08);
+  background: white;
+}
+
+.item:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+button.control {
+  border: none;
+  background: #facc15;
+  color: #075985;
+  padding: 12px 25px;
+  margin: 12px 5px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button.control:hover {
+  background: #fde68a;
+}
+
+#message {
+  color: white;
+  font-size: 19px;
+  font-weight: bold;
+  min-height: 30px;
+}
+
+footer {
+  padding: 20px;
+}
+
+@media(max-width:480px) {
+  .container {
+    padding: 10px;
+  }
+
+  .grid {
+    gap: 7px;
+  }
+
+  .item {
+    min-height: 65px;
+    font-size: 28px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🌊 海洋大作戰</h1>
+  <p>拯救海洋，從清除垃圾開始！</p>
+</header>
+
+<div class="container">
+
+  <div class="info">
+    <div>⭐ 分數：<span id="score">0</span></div>
+    <div>⏰ 時間：<span id="time">30</span> 秒</div>
+    <div>🏆 關卡：<span id="level">1</span></div>
+  </div>
+
+  <div class="game">
+
+    <h2 style="color:white">
+      🐬 請清除海洋垃圾！
+    </h2>
+
+    <div class="grid" id="gameGrid"></div>
+
+    <p id="message">
+      點擊開始遊戲，一起保護海洋！
+    </p>
+
+  </div>
+
+  <button class="control" onclick="startGame()">
+    🎮 開始遊戲
+  </button>
+
+  <button class="control" onclick="showRules()">
+    📖 遊戲規則
+  </button>
+
+</div>
+
+<footer>
+  💙 不亂丟垃圾，讓海洋恢復美麗！
+</footer>
+
+<script>
+
+// 遊戲資料
+let score = 0;
+let level = 1;
+let time = 30;
+let levelScore = 0;
+let timer = null;
+let playing = false;
+
+// 垃圾與海洋生物
+const trash = ["🛍️", "🛍️", "🛍️", "🛍️", "🛍️"];
+const animals = ["🐢", "🐠", "🐬", "🦀"];
+
+// 開始遊戲
+function startGame() {
+
+  clearInterval(timer);
+
+  score = 0;
+  level = 1;
+  levelScore = 0;
+  time = 30;
+  playing = true;
+
+  updateInfo();
+  createGame();
+
+  document.getElementById("message").innerText =
+    "遊戲開始！快來清除海洋垃圾！";
+
+  timer = setInterval(countdown, 1000);
+}
+
+// 建立遊戲畫面
+function createGame() {
+
+  const grid = document.getElementById("gameGrid");
+  grid.innerHTML = "";
+
+  let items = [];
+
+  // 建立8個垃圾
+  for(let i = 0; i < 8; i++) {
+    items.push({
+      icon: trash[Math.floor(Math.random()*trash.length)],
+      type: "trash"
+    });
+  }
+
+  // 建立4個海洋生物
+  for(let i = 0; i < 4; i++) {
+    items.push({
+      icon: animals[Math.floor(Math.random()*animals.length)],
+      type: "animal"
+    });
+  }
+
+  // 隨機排列
+  items.sort(() => Math.random() - 0.5);
+
+  // 計算尚未清除的垃圾數量
+  let remainingTrash = 8;
+
+  items.forEach(item => {
+
+    let button = document.createElement("button");
+
+    button.className = "item";
+    button.innerText = item.icon;
+
+    button.onclick = function() {
+
+      if(!playing || button.disabled) return;
+
+      button.disabled = true;
+
+      if(item.type === "trash") {
+
+        score += 10;
+        levelScore += 10;
+        remainingTrash--;
+
+        button.innerText = "✨";
+
+        document.getElementById("message").innerText =
+          "太棒了！成功清除一個垃圾！";
+
+      } else {
+
+        score = Math.max(0, score - 5);
+        levelScore = Math.max(0, levelScore - 5);
+
+        button.innerText = "💙";
+
+        document.getElementById("message").innerText =
+          "小心！不要傷害海洋生物！";
+      }
+
+      updateInfo();
+
+      // 所有垃圾清除後立即進入下一輪
+      if(remainingTrash === 0) {
+
+        if(levelScore >= 100) {
+
+          level++;
+          levelScore = 0;
+
+          document.getElementById("message").innerText =
+            "🎉 恭喜過關！進入第 " + level + " 關！";
+
+        } else {
+
+          document.getElementById("message").innerText =
+            "🌊 垃圾清除完成！繼續下一輪！";
+        }
+
+        createGame();
+        updateInfo();
+      }
+
+    };
+
+    grid.appendChild(button);
+  });
+}
+
+// 更新資訊
+function updateInfo() {
+
+  document.getElementById("score").innerText = score;
+  document.getElementById("level").innerText = level;
+  document.getElementById("time").innerText = time;
+
+}
+
+// 倒數計時
+function countdown() {
+
+  if(!playing) return;
+
+  time--;
+
+  updateInfo();
+
+  if(time <= 0) {
+
+    clearInterval(timer);
+    playing = false;
+
+    document.getElementById("gameGrid").innerHTML = "";
+
+    document.getElementById("message").innerText =
+      "⏰ 時間到！最終得分：" + score +
+      " 分，請重新挑戰！";
+
+  }
+}
+
+// 顯示遊戲規則
+function showRules() {
+
+  alert(
+    "🌊 海洋大作戰遊戲規則\n\n" +
+    "1. 點擊垃圾可以獲得10分。\n" +
+    "2. 點擊海洋生物會扣5分。\n" +
+    "3. 每關需要累積100分。\n" +
+    "4. 每關遊戲時間為30秒。\n" +
+    "5. 清除全部8個垃圾即可進入下一輪。\n" +
+    "6. 達成100分即可升級關卡。\n\n" +
+    "一起保護海洋！"
+  );
+
+}
+
+</script>
+
+</body>
+</html>
